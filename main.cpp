@@ -4,8 +4,12 @@
 #include <vector>
 #include <array>
 #include <cassert>
+#include <limits>
 using namespace std;
 
+void ignoreCin() {
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
 
 enum ItemType {
     SWORD,
@@ -337,6 +341,7 @@ enum GameState{
     MAIN_MENU,
     EQUIPMENT_MENU,
     INVENTORY_MENU,
+    SHOW_STATS,
     FIGHT,
     STORY,
 };
@@ -565,6 +570,19 @@ void inventoryMenu() {
     }
 }
 
+void showEntityStats(string title, Entity& entity ) {
+    cout << "==== STATUS " << title << " ====" << endl;
+    cout << "HP - " << entity.HP << "/" << entity.maxHP << endl;
+    cout << "REGENERASI HP - " << entity.HPRegeneration << endl;
+    cout << "ENERGI - " << entity.energy << endl;
+    cout << "REGENERASI ENERGI - " << entity.energiRegeneration << endl;
+    cout << "BIAYA ENERGI (Setiap memilih opsi menyerang) - " << entity.energyUsage << endl;
+    cout << "DAMAGE - " << entity.damage << endl;
+    cout << "CRIT. CHANCE - " << entity.criticalChance << endl;
+    cout << "CRIT. DAMAGE - " << entity.criticalDamage << endl;
+    cout << "DAMAGE REDUCTION - " << entity.damageReduction << endl;
+}
+
 int update() {
     short int mainMenuChoice = -1; // -1 adalah kode untuk tidak ada (atau null)
     switch(gameState) {
@@ -576,6 +594,14 @@ int update() {
             break;
         case INVENTORY_MENU:
             inventoryMenu();
+            break;
+        case SHOW_STATS:
+            clearTerminal();
+            showEntityStats("PEMAIN", player);
+            cout << "Tekan enter untuk kembali...";
+            ignoreCin();
+            cin.get();
+            gameState = MAIN_MENU;
             break;
         case FIGHT:
             break;
@@ -593,10 +619,9 @@ int update() {
             gameState = INVENTORY_MENU;
             break;
         case 3:
-            gameState = FIGHT;
+            gameState = SHOW_STATS;
             break;
         case 4:
-            gameState = STORY;
             break;
         case 0:
         default:
