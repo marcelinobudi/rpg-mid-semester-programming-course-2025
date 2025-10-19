@@ -1,10 +1,57 @@
 #include <iostream>
 #include <string>
 #include <cstdlib>
+#include <vector>
+#include <array>
 using namespace std;
 
+enum ItemType {
+    SWORD,
+    ARMOR,
+    POTION,
+    ACCESSORIES
+};
+struct ItemDamageAttribute{
+    unsigned int damage = 0;
+    float criticalDamage = 0;
+    float criticalChance = 0;
+};
+struct ItemDefenseAttribute{
+    unsigned int damageReduction = 0;
+    unsigned int defModeDamageReductionAddition = 0;
+};
+struct ItemEffectAttribute {
+    unsigned int hpAddition = 0;
+    unsigned int hpRegeneration = 0;
+    bool isEffectRemovedAfterFight = false;
+    bool isRecoverAllHP = false;
+    unsigned int damageAddition = 0; // hanya berlangsung dalam perang. Selama damage addition > 0, efek regenrasi HP tak berlaku
+    unsigned int hpReductionWhenDamageAdded = 0;
+    unsigned int energyAddition = 0; // berlangsung untuk seterusnya
+    unsigned int energyRegeneration = 0;
+};
+struct Item {
+    string name;
+    ItemType type;
+    float chanceToBeFound = 0;
+    unsigned int energyUsage = 0;
+    unsigned int energyAddition = 0;
+    // damage atribute
+    ItemDamageAttribute damage;
+    // defense
+    ItemDefenseAttribute defense;
+    // efek
+    ItemEffectAttribute effect;
+};
+
+struct Equipment{
+    Item sword;
+    Item armor;
+    vector<Item> accessories;
+};
+
 enum EntityType {
-    HUMAN,
+    PLAYER,
     GOBLIN,
     MINION
 };
@@ -21,11 +68,12 @@ struct Entity {
     float criticalChance;
     float criticalDamage;
     int damageReduction;
+
 };
 
 Entity player = {
     "player",
-    HUMAN,
+    PLAYER,
     100,
     20,
     0,
@@ -106,44 +154,7 @@ Entity finalBoss = {
     0.10
 };
 
-enum ItemType {
-    SWORD,
-    ARMOR,
-    POTION,
-    ACCESSORIES
-};
-struct ItemDamageAttribute{
-    unsigned int damage = 0;
-    float criticalDamage = 0;
-    float criticalChance = 0;
-};
-struct ItemDefenseAttribute{
-    unsigned int damageReduction = 0;
-    unsigned int defModeDamageReductionAddition = 0;
-};
-struct ItemEffectAttribute {
-    unsigned int hpAddition = 0;
-    unsigned int hpRegeneration = 0;
-    bool isEffectRemovedAfterFight = false;
-    bool isRecoverAllHP = false;
-    unsigned int damageAddition = 0; // hanya berlangsung dalam perang. Selama damage addition > 0, efek regenrasi HP tak berlaku
-    unsigned int hpReductionWhenDamageAdded = 0;
-    unsigned int energyAddition = 0; // berlangsung untuk seterusnya
-    unsigned int energyRegeneration = 0;
-};
-struct Item {
-    string name;
-    ItemType type;
-    float chanceToBeFound = 0;
-    unsigned int energyUsage = 0;
-    unsigned int energyAddition = 0;
-    // damage atribute
-    ItemDamageAttribute damage;
-    // defense
-    ItemDefenseAttribute defense;
-    // efek
-    ItemEffectAttribute effect;
-};
+
 
 Item sword1 = {
     "Pedang Level 1",
