@@ -285,6 +285,7 @@ void clearTerminal() {
     #endif
 }
 
+
 void launchGame() {
     cout << "Mulai permainan?" << endl;
     cout << "Ketuk enter untuk memulai permainan...";
@@ -307,15 +308,80 @@ void storyBackground() {
     cin.get();
 }
 
+void fightMode() {
+    bool isFighting = true;
+    while(isFighting) {
+        clearTerminal();
+
+    }
+}
+
+enum GameState{
+    MAIN_MENU,
+    EQUIPMENT_MENU,
+    INVENTORY_MENU,
+    FIGHT,
+    STORY,
+};
+
+GameState gameState;
+
+int mainMenu() {
+    int choice;
+    cout << "===== MENU UTAMA GAME =====" << endl;
+    cout << "[1] Atur equipment" << endl;
+    cout << "[2] Lihat inventory" << endl;
+    cout << "[3] Lihat atribut/stats" << endl;
+    cout << "[4] Lanjutkan game" << endl << endl;
+    cout << "Pilih : ";
+    cin >> choice;
+    choice = (cin.fail()) ? 0 : choice; // 0 adalah kode untuk error
+    return choice;
+}
+
 int update() {
-    return 0;
+    int mainMenuChoice = -1; // -1 adalah kode untuk tidak ada (atau null)
+    switch(gameState) {
+        case MAIN_MENU:
+            mainMenuChoice = mainMenu();
+            break;
+        case EQUIPMENT_MENU:
+            break;
+        case INVENTORY_MENU:
+            break;
+        case FIGHT:
+            break;
+        case STORY:
+            break;
+    }
+
+    switch(mainMenuChoice) {
+        case -1:
+            break;
+        case 1:
+            break;
+        case 2:
+            break;
+        case 3:
+            break;
+        case 4:
+            break;
+        case 0:
+        default:
+            cout << "Mungkin anda salah input" << endl;
+            break;
+    }
+    return 1;
 }
 
 
 
 int main() {
     launchGame();
+    gameState = STORY;
     storyBackground();
+
+    gameState = MAIN_MENU;
     int isPlaying = 1;
     while(isPlaying) {
         clearTerminal();
