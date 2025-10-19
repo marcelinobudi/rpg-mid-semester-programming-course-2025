@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <vector>
 #include <array>
+#include <cassert>
 using namespace std;
 
 enum ItemType {
@@ -68,7 +69,8 @@ struct Entity {
     float criticalChance;
     float criticalDamage;
     int damageReduction;
-
+    Equipment equipment; //UNTUK SEMENTARA, equipment hanya fitur untuk player.
+    vector<Item> inventory;
 };
 
 Entity player = {
@@ -275,21 +277,6 @@ void attack(Entity& attacker, Entity& attacked) {
 
 }
 
-void launchGame() {
-    cout << "Mulai permainan?" << endl;
-    cout << "Ketuk enter untuk memulai permainan...";
-    cin.get();
-}
-
-void storyMode() {
-    clearTerminal();
-    cout << "";
-}
-
-int update() {
-    return 0;
-}
-
 void clearTerminal() {
     #ifdef _WIN32
         system("cls");
@@ -298,8 +285,37 @@ void clearTerminal() {
     #endif
 }
 
+void launchGame() {
+    cout << "Mulai permainan?" << endl;
+    cout << "Ketuk enter untuk memulai permainan...";
+    cin.get();
+}
+
+void storyBackground() {
+    clearTerminal();
+    cout << "Terdapat kerajaan bernama valoria...(enter untuk lanjut)";
+    cin.get();
+    cout << "Akhir-akhir ini, kerajaan valoria menghadapi banyak masalah. Salah satunya adalah kemunculan mahluk asing yg sering mengacaukan kerajaan...";
+    cin.get();
+    cout << "Monster-monster tersebut sering mengganggu masyarakat. Walaupun prajurit sudah dikerahkan, kemunculannya tidak pernah berhenti...";
+    cin.get();
+    cout << "\nTibalah masanya dimana monster-monster mulai mengganggu kehidupan para bangsawan...";
+    cin.get();
+    cout << "Pada malam hari, monster datang ke istana dan menculik sang puteri raja...";
+    cin.get();
+    cout << "\n\nAnda diperintahkan oleh Raja untuk menyelamatkan sang puteri!" << endl;
+    cin.get();
+}
+
+int update() {
+    return 0;
+}
+
+
+
 int main() {
     launchGame();
+    storyBackground();
     int isPlaying = 1;
     while(isPlaying) {
         clearTerminal();
