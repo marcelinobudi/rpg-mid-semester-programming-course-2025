@@ -6,13 +6,14 @@
 #include <cassert>
 using namespace std;
 
+
 enum ItemType {
     SWORD,
     ARMOR,
     POTION,
     ACCESSORIES
 };
-struct ItemDamageAttribute{
+struct ItemAttackAttribute{
     unsigned int damage = 0;
     float criticalDamage = 0;
     float criticalChance = 0;
@@ -26,19 +27,18 @@ struct ItemEffectAttribute {
     unsigned int hpRegeneration = 0;
     bool isEffectRemovedAfterFight = false;
     bool isRecoverAllHP = false;
-    unsigned int damageAddition = 0; // hanya berlangsung dalam perang. Selama damage addition > 0, efek regenrasi HP tak berlaku
+    unsigned int damageAddition = 0; // hanya berlangsung dalam perang. 
     unsigned int hpReductionWhenDamageAdded = 0;
     unsigned int energyAddition = 0; // berlangsung untuk seterusnya
     unsigned int energyRegeneration = 0;
 };
 struct Item {
-    string name;
+    string name = "";
     ItemType type;
     float chanceToBeFound = 0;
     unsigned int energyUsage = 0;
-    unsigned int energyAddition = 0;
     // damage atribute
-    ItemDamageAttribute damage;
+    ItemAttackAttribute attack;
     // defense
     ItemDefenseAttribute defense;
     // efek
@@ -51,6 +51,13 @@ struct Equipment{
     vector<Item> accessories;
 };
 
+struct Inventory{
+    vector<Item> sword = {};
+    vector<Item> armor = {};
+    vector<Item> accessories = {};
+    vector<Item> potion = {};
+};
+
 enum EntityType {
     PLAYER,
     GOBLIN,
@@ -60,6 +67,7 @@ enum EntityType {
 struct Entity {
     string name;
     EntityType type;
+    int maxHP;
     int HP;
     int energy;
     int energyUsage;
@@ -70,12 +78,128 @@ struct Entity {
     float criticalDamage;
     int damageReduction;
     Equipment equipment; //UNTUK SEMENTARA, equipment hanya fitur untuk player.
-    vector<Item> inventory;
+    Inventory inventory;
 };
 
+Item sword1 = {
+    "Pedang Level 1",
+    SWORD,
+    1, // sudah langsung diperoleh pemain
+    3,
+    {7, 0.20, 0.20}
+};
+
+Item sword2 = {
+    "Pedang Level 2",
+    SWORD,
+    1, // langsung diperoleh pemain setelah melawan goblin 2
+    4,
+    {12, 0.40, 0.40}
+};
+
+Item sword3 = {
+    "Pedang Level 3",
+    SWORD,
+    1, // langsung diperoleh pemain setelah melawan goblin 3
+    5,
+    {10, 0.70 /*random antara 0.5 sampai 0.7*/, 0.50}
+};
+
+Item demonSword = {
+    "Pedang Iblis",
+    SWORD,
+    0.30, // sudah pasti diperoleh jika ikut quest membantu desa
+    8,
+    {40, 0.30 /*sekitar 0.3 - 0.5 */, 0.40}
+};
+
+Item armor1 = {
+    "Armor Level 1",
+    ARMOR,
+    1, // setelah goblin 1
+    0, {},
+    {5, 0}
+};
+
+Item armor2 = {
+    "Armor Level 2",
+    ARMOR,
+    1, // setelah goblin 2
+    0, {},
+    {10, 2}
+};
+
+Item armor3 = {
+    "Armor Level 3",
+    ARMOR,
+    1, // setelah goblin 2
+    0, {},
+    {15, 15}
+};
+
+Item potionHPAddition = {
+    "Ramuan penambah kapasitas HP",
+    POTION,
+    0.20,
+    0,
+    {},
+    {},
+    {20}
+};
+
+Item potionHPRecovery = {
+    "Ramuan pemulih HP",
+    POTION,
+    0.30,
+    0,
+    {},
+    {},
+    {0,0,false,true}
+};
+
+Item potionHPRegeneration = {
+    "Ramuan penambah regenerasi HP",
+    POTION,
+    0,
+    {}, {},
+    {0, 5 /*Random dari 4 sampai 7 HARUSNYA*/}
+};
+
+Item potionDamage = {
+    "Ramuan peningkat damage",
+    POTION,
+    0.30, 0,
+    {},
+    {},
+    {0,0,true,false, 20/*acak dari 10-20*/, 10}
+};
+
+Item potionEnergy = {
+    "Ramuan peningkat kapasitas energi",
+    POTION,
+    0.35,
+    0,
+    {},{},
+    {0,0,false,false,0,0,3}
+};
+
+Item accessoriesNecklace = {
+    "Kalung suci",
+    ACCESSORIES,
+    0.20,
+    0,
+    {},
+    {5},
+    {0,5,false, false, 0,0,0,5}
+};
+void attack(Entity& attacker, Entity& attacked) {
+
+}
+
 Entity player = {
-    "player",
+    .name = "player",
     PLAYER,
+    100,
     100,
     20,
     0,
@@ -84,12 +208,18 @@ Entity player = {
     5,
     0.10,
     0,
-    0
+    0,
+    .equipment = {},
+    .inventory = {
+        .potion = {potionDamage, potionDamage, potionEnergy, potionHPAddition}
+    }
+
 };
 
 Entity goblin1 = {
     "goblin 1",
     GOBLIN,
+    30,
     30,
     20,
     5,
@@ -105,6 +235,7 @@ Entity goblin2 = {
     "goblin 2",
     GOBLIN,
     40,
+    40,
     24,
     4,
     20,
@@ -118,6 +249,7 @@ Entity goblin2 = {
 Entity goblin3 = {
     "goblin 3",
     GOBLIN,
+    30,
     30,
     20,
     7,
@@ -133,6 +265,7 @@ Entity goblin4 = {
     "goblin 4",
     GOBLIN, 
     60,
+    60,
     30,
     5,
     35,
@@ -147,6 +280,7 @@ Entity finalBoss = {
     "boss",
     GOBLIN,
     120,
+    120,
     30,
     5,
     40,
@@ -158,124 +292,7 @@ Entity finalBoss = {
 
 
 
-Item sword1 = {
-    "Pedang Level 1",
-    SWORD,
-    1, // sudah langsung diperoleh pemain
-    3,
-    0,
-    {7, 0.20, 0.20}
-};
 
-Item sword2 = {
-    "Pedang Level 2",
-    SWORD,
-    1, // langsung diperoleh pemain setelah melawan goblin 2
-    4,
-    0,
-    {12, 0.40, 0.40}
-};
-
-Item sword3 = {
-    "Pedang Level 3",
-    SWORD,
-    1, // langsung diperoleh pemain setelah melawan goblin 3
-    5,
-    0,
-    {10, 0.70 /*random antara 0.5 sampai 0.7*/, 0.50}
-};
-
-Item demonSword = {
-    "Pedang Iblis",
-    SWORD,
-    0.30, // sudah pasti diperoleh jika ikut quest membantu desa
-    8,
-    0,
-    {40, 0.30 /*sekitar 0.3 - 0.5 */, 0.40}
-};
-
-Item armor1 = {
-    "Armor Level 1",
-    ARMOR,
-    1, // setelah goblin 1
-    0,0, {},
-    {5, 0}
-};
-
-Item armor2 = {
-    "Armor Level 2",
-    ARMOR,
-    1, // setelah goblin 2
-    0,0, {},
-    {10, 2}
-};
-
-Item armor3 = {
-    "Armor Level 3",
-    ARMOR,
-    1, // setelah goblin 2
-    0,0, {},
-    {15, 15}
-};
-
-Item potionHPAddition = {
-    "Ramuan penambah kapasitas HP",
-    POTION,
-    0.20,
-    0,0,
-    {},
-    {},
-    {20}
-};
-
-Item potionHPRecovery = {
-    "Ramuan pemulih HP",
-    POTION,
-    0.30,
-    0,0,
-    {},
-    {},
-    {0,0,false,true}
-};
-
-Item potionHPRegeneration = {
-    "Ramuan penambah regenerasi HP",
-    POTION,
-    0,0,
-    {}, {},
-    {0, 5 /*Random dari 4 sampai 7 HARUSNYA*/}
-};
-
-Item potionDamage = {
-    "Ramuan peningkat damage",
-    POTION,
-    0.30, 0,0,
-    {},
-    {},
-    {0,0,true,false, 20/*acak dari 10-20*/, 10}
-};
-
-Item potionEnergy {
-    "Ramuan peningkat kapasitas energi",
-    POTION,
-    0.35,
-    0,0,
-    {},{},
-    {0,0,false,false,0,0,3}
-};
-
-Item accessoriesNecklace {
-    "Kalung suci",
-    ACCESSORIES,
-    0.20,
-    0,0,
-    {},
-    {5},
-    {0,5,false, false, 0,0,0,5}
-};
-void attack(Entity& attacker, Entity& attacked) {
-
-}
 
 void clearTerminal() {
     #ifdef _WIN32
@@ -339,15 +356,226 @@ int mainMenu() {
     return choice;
 }
 
+void applyAttributeOfItem(Entity& entity, Item item) {
+    switch(item.type) {
+        case SWORD:
+            entity.energyUsage = item.energyUsage;
+            entity.damage = item.attack.damage;
+            entity.criticalChance = item.attack.criticalChance;
+            entity.criticalDamage = item.attack.criticalDamage;
+            break;
+        case ARMOR:
+            entity.damageReduction = item.defense.damageReduction;
+            break;
+        case POTION:
+            entity.HP = (item.effect.isRecoverAllHP) ? entity.maxHP : entity.HP;
+            entity.HP += item.effect.hpAddition;
+            entity.maxHP += item.effect.hpAddition; // efeknya memang disengaja untuk sekaligus memengaruhi max HP
+            entity.HPRegeneration += item.effect.hpRegeneration;
+            entity.damage += item.effect.damageAddition;
+            entity.energy += item.effect.energyAddition;
+            entity.energiRegeneration += item.effect.energyRegeneration;
+            break;
+        case ACCESSORIES:
+            entity.energy += item.effect.energyAddition;
+            entity.energiRegeneration += item.effect.energyRegeneration;
+            entity.damageReduction += item.defense.damageReduction;
+            entity.HPRegeneration += item.effect.hpRegeneration;
+            entity.criticalDamage += item.attack.criticalDamage;
+            entity.criticalChance += item.attack.criticalChance;
+            entity.maxHP += item.effect.hpAddition;
+            break;
+    }
+}
+
+void useEquipment(Entity& entity, Item item){
+    // CACAT KODE SEMENTARA [Perbaiki jika sempat]: Setiap pergantian equipment, peralatan yg terpakai tidak dikembalikan ke inventory.
+    switch(item.type) {
+        case SWORD: {
+            // Hapus item dari inventory
+            int position  = -1;
+            for(int i = 0; i < entity.inventory.sword.size(); i++) {
+                if(entity.inventory.sword[i].name == item.name) {
+                    position = i;
+                    break;
+                }
+            }
+            if(position != -1)
+                entity.inventory.sword.erase(entity.inventory.sword.begin() + position);
+            // Gunakan item
+            entity.equipment.sword = item;
+            break;
+        }
+        case ARMOR:{
+            // Hapus item dari inventory
+            int position  = -1;
+            for(int i = 0; i < entity.inventory.armor.size(); i++) {
+                if(entity.inventory.armor[i].name == item.name) {
+                    position = i;
+                    break;
+                }
+            }
+            if(position != -1)
+                entity.inventory.armor.erase(entity.inventory.armor.begin() + position);
+            // Gunakan item
+            entity.equipment.armor = item;
+            break;
+        }
+        case POTION:{
+            // find potion from inventory
+            int position  = -1;
+            for(int i = 0; i < entity.inventory.potion.size(); i++) {
+                if(entity.inventory.potion[i].name == item.name) {
+                    position = i;
+                    break;
+                }
+            }
+            if(position != -1)
+                entity.inventory.potion.erase(entity.inventory.potion.begin() + position);
+            break;
+        }
+        case ACCESSORIES:{ //PERILAKU KHUSUS ACCESSORIES: Langsung terpakai di equipment
+                          //JIKA SEMPAT, equipment accessories akan dibatasi sejumlah N
+            break;
+        }        
+    }
+    applyAttributeOfItem(entity, item);
+
+}
+
+void setEquipmentMenu() {
+    unsigned short int choice;
+    while(true) {
+        while(true){
+            clearTerminal();
+            cout << "===== EQUIPMENT =====" << endl;
+            cout << "[PEDANG] " << player.equipment.sword.name << endl;
+            cout << "[ARMOR] " << player.equipment.armor.name << endl;
+            for(Item item: player.equipment.accessories) {
+                cout << "[AKSESORIS] " << item.name << endl;
+            }
+            cout << "=====================" << endl;
+            cout << "[1] Ganti Pedang" << endl;
+            cout << "[2] Ganti armor" << endl;
+            cout << "[3] Kembali ke main menu" << endl;
+            cout << "Pilihan: " << endl;
+            cin >> choice;
+            if(!cin.fail() && choice >=1 && choice <= 3)
+                break;
+        }
+
+        clearTerminal();
+        if(choice == 1) {
+            unsigned int choiceSword = 0;
+            cout << "====== PEDANG ======" << endl;
+            for(int i = 0; i < player.inventory.sword.size(); i++) {
+                cout << "[" << i + 1 << "]" << " " << player.inventory.sword[i].name << endl;
+            }
+            
+            cout << "Ganti dengan : ";
+            cin >> choiceSword;
+            
+            if(cin.fail() || 1 > choiceSword || player.inventory.sword.size() < choiceSword) {
+                continue;
+            }
+            
+            useEquipment(player, player.inventory.sword[choiceSword - 1]);
+            // Functon untuk perubahan stat
+
+        } else if (choice == 2) {
+            unsigned int choiceArmor = 0;
+            cout << "====== ARMOR ======" << endl;
+            for(int i = 0; i < player.inventory.armor.size(); i++) {
+                cout << "[" << i + 1 << "]" << " " << player.inventory.armor[i].name << endl;
+            }
+           
+            cout << "Ganti dengan : ";
+            cin >> choiceArmor;
+            if(cin.fail() || 1 > choiceArmor || player.inventory.armor.size() < choiceArmor) {
+                continue;
+            }
+            
+            useEquipment(player, player.inventory.armor[choiceArmor - 1]);
+        } else{
+            gameState = MAIN_MENU;
+            break;
+        }
+    }
+}
+
+int potionMenu() {
+    unsigned int choice;
+    cout << "======= RAMUAN ======" << endl;
+    cout << "[1] Kembali" << endl;
+    for(int i = 0; i < player.inventory.potion.size(); i++) {
+        Item item = player.inventory.potion[i];
+        cout << "[" << i + 2 << "] " << item.name << endl;
+    }
+    cout << "Pilih: ";
+    cin >> choice;
+    if(cin.fail() || choice == 0 || choice > player.inventory.potion.size() + 1) {
+        return 1;
+    }
+    if(choice == 1) {
+        return 0;
+    }
+    int index = choice - 2;
+    useEquipment(player, player.inventory.potion[index]);
+    return 1;
+}
+
+void inventoryMenu() {
+    unsigned short int choice;
+    while(true) {
+        while(true){
+            clearTerminal();
+            cout << "===== INVENTORY =====" << endl;
+            for(Item item: player.inventory.sword) {
+                cout << "[PEDANG] " << item.name << endl;
+            }
+            for(Item item: player.inventory.armor) {
+                cout << "[ARMOR] " << item.name << endl;
+            }
+            for(Item item: player.inventory.potion) {
+                cout << "[RAMUAN] " << item.name << endl;
+            }
+            for(Item item: player.inventory.accessories) {
+                cout << "[AKSESORIS] " << item.name << endl;
+            }
+            cout << "=====================" << endl;
+            cout << "[1] Gunakan Ramuan" << endl;
+            cout << "[2] Kembali ke main menu" << endl;
+            cout << "Pilihan: " << endl;
+            cin >> choice;
+            if(!cin.fail() && choice >=1 && choice <= 2)
+                break;
+        }
+        if(choice == 1) {
+            int onPotionMenu = 1;
+            while(onPotionMenu) {
+                clearTerminal();
+                onPotionMenu = potionMenu();
+            }
+            
+            
+        } else {
+            gameState = MAIN_MENU;
+            break;
+        }
+    }
+}
+
 int update() {
-    int mainMenuChoice = -1; // -1 adalah kode untuk tidak ada (atau null)
+    short int mainMenuChoice = -1; // -1 adalah kode untuk tidak ada (atau null)
     switch(gameState) {
         case MAIN_MENU:
             mainMenuChoice = mainMenu();
             break;
         case EQUIPMENT_MENU:
+            setEquipmentMenu();
             break;
         case INVENTORY_MENU:
+            inventoryMenu();
             break;
         case FIGHT:
             break;
@@ -359,12 +587,16 @@ int update() {
         case -1:
             break;
         case 1:
+            gameState = EQUIPMENT_MENU;
             break;
         case 2:
+            gameState = INVENTORY_MENU;
             break;
         case 3:
+            gameState = FIGHT;
             break;
         case 4:
+            gameState = STORY;
             break;
         case 0:
         default:
@@ -377,9 +609,9 @@ int update() {
 
 
 int main() {
-    launchGame();
+    // launchGame();
     gameState = STORY;
-    storyBackground();
+    // storyBackground();
 
     gameState = MAIN_MENU;
     int isPlaying = 1;
