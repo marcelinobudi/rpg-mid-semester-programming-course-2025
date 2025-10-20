@@ -243,7 +243,10 @@ float calculateDamage(Entity& attacker) {
     float criticalDamage = 0;
     bool isDamageCritical = ((rand() % 100 + 1) < attacker.criticalChance * 100) ? true : false; 
     if(isDamageCritical){
-        criticalDamage = attacker.damage * (attacker.criticalDamage + (rand() % 20 + 1) - 10)/100.0;
+        float criticalDamagePercentage = attacker.criticalDamage + ((rand() % 20 + 1) - 10)/100.0;
+        criticalDamage = attacker.damage * criticalDamagePercentage;
+        cout << "[" << attacker.name << "] " << "Critical Damage: " << "+" << criticalDamage;
+
     }
     damage = attacker.damage + criticalDamage;
     return damage;
@@ -252,9 +255,13 @@ float calculateDamage(Entity& attacker) {
 bool calculateWetherEnemyAttackOrNot(Entity& enemy) {
     const int attackChance = 70;
     int random = (rand() % 100 + 1);
-    cout << random << endl;
-    tapEnterToContinue();
-    return (isEnergyEnough(enemy)) ? (attackChance > (random)) : false;
+    if(!isEnergyEnough(enemy)){
+        return false;
+    }
+    if(enemy.damageReduction <= 0){
+        return true;
+    }
+    return attackChance >= random;
 }
 
 void defense(Entity& entity) {
@@ -518,11 +525,13 @@ void fightMode() {
         // giliran player
         switch(choice) {
             case 1: {
-                if(isEnergyEnough(player))
+                if(isEnergyEnough(player)){
                     attack(player, enemy);
-                else  
+                }
+                else  {
                     cout << "Energi tidak cukup...";
                     continue;
+                }
                 break;
             } 
             case 2: {
@@ -543,7 +552,7 @@ void fightMode() {
         // giliran musuh
         bool isEntityAttackPlayer = calculateWetherEnemyAttackOrNot(enemy);
         if(isEntityAttackPlayer) {
-            int damageReduction = calculateDamageReduction(enemy.damage, player.damageReductionInDefenseMode);
+            int damageReduction = (choice == 2) ? calculateDamageReduction(enemy.damage, player.damageReductionInDefenseMode) : 0;
             enemy.damage -= damageReduction;
             attack(enemy, player);
             enemy.damage += damageReduction;
