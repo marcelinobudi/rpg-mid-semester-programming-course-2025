@@ -6,6 +6,7 @@
 #include <cassert>
 #include <limits>
 #include <ctime>
+#include <cmath>
 using namespace std;
 
 // mehgapus karakter tersisa di buffer
@@ -51,6 +52,7 @@ struct ItemEffectAttribute {
     unsigned int hpReductionWhenDamageAdded = 0;
     unsigned int energyAddition = 0; // berlangsung untuk seterusnya
     unsigned int energyRegeneration = 0;
+    bool isMaxHPAdded = false;
 };
 struct Item {
     string name = "";
@@ -101,6 +103,7 @@ struct Entity {
     int damageReductionInDefenseMode = 0;
     Equipment equipment; //UNTUK SEMENTARA, equipment hanya fitur untuk player.
     Inventory inventory;
+    int hpAdditionAfterFight = 0;
 };
 
 Item sword1 = {
@@ -159,14 +162,30 @@ Item armor3 = {
     {15, 15}
 };
 
-Item potionHPAddition = {
+Item potionHPCapacityAddition = {
     "Ramuan penambah kapasitas HP",
     POTION,
-    0.20,
+    0.35,
     0,
     {},
     {},
-    {20}
+    {
+        20,
+        .isMaxHPAdded = true
+    }
+};
+
+
+Item potionHealing = {
+    "Ramuan pemulih HP",
+    POTION,
+    0.55,
+    0,
+    {},
+    {},
+    {
+        20,
+    }
 };
 
 Item potionHPRecovery = {
@@ -182,7 +201,7 @@ Item potionHPRecovery = {
 Item potionHPRegeneration = {
     "Ramuan penambah regenerasi HP",
     POTION,
-    0,
+    0.35,0,
     {}, {},
     {0, 5 /*Random dari 4 sampai 7 HARUSNYA*/}
 };
@@ -190,7 +209,7 @@ Item potionHPRegeneration = {
 Item potionDamage = {
     "Ramuan peningkat damage",
     POTION,
-    0.30, 0,
+    0.25, 0,
     {},
     {},
     {0,0,true,false, 20/*acak dari 10-20*/, 10}
@@ -199,20 +218,31 @@ Item potionDamage = {
 Item potionEnergy = {
     "Ramuan peningkat kapasitas energi",
     POTION,
-    0.35,
+    0.45,
     0,
     {},{},
     {0,0,false,false,0,0,3}
 };
 
-Item accessoriesNecklace = {
+Item accessoriesSacredNecklace = {
     "Kalung suci",
     ACCESSORIES,
-    0.20,
+    0.40,
     0,
     {},
     {5},
     {0,5,false, false, 0,0,0,5}
+};
+
+vector<Item> itemsAvailableOnGame = {
+    sword1, sword2, sword3, demonSword,
+    armor1, armor2, armor3,
+    potionHPCapacityAddition, potionHealing, potionHPRecovery, potionHPRegeneration, potionDamage, potionEnergy,
+    accessoriesSacredNecklace
+};
+
+vector<Item> itemsOneTimeGet = {
+    demonSword, accessoriesSacredNecklace
 };
 
 void addEntityHP(Entity& entity, int HP) {
@@ -243,9 +273,9 @@ float calculateDamage(Entity& attacker) {
     float criticalDamage = 0;
     bool isDamageCritical = ((rand() % 100 + 1) < attacker.criticalChance * 100) ? true : false; 
     if(isDamageCritical){
-        float criticalDamagePercentage = attacker.criticalDamage + ((rand() % 20 + 1) - 10)/100.0;
-        criticalDamage = attacker.damage * criticalDamagePercentage;
-        cout << "[" << attacker.name << "] " << "Critical Damage: " << "+" << criticalDamage;
+        float criticalDamagePercentage = attacker.criticalDamage + ((rand() % 20 + 1) - 5)/100.0;
+        criticalDamage = round(attacker.damage * criticalDamagePercentage);
+        cout << "[" << attacker.name << "] " << "Critical Damage: " << "+" << criticalDamage << endl;
 
     }
     damage = attacker.damage + criticalDamage;
@@ -285,7 +315,6 @@ void attack(Entity& attacker, Entity& attacked) {
 
 void regeneration(Entity& entity) {
     addEntityHP(entity, entity.HPRegeneration);
-
 }
 
 Entity player = {
@@ -302,7 +331,7 @@ Entity player = {
     0.10,
     0,
     0,
-
+    .hpAdditionAfterFight = 20
 };
 
 Entity goblin1 = {
@@ -410,7 +439,115 @@ enum GameState{
 
 GameState gameState;
 
-void useEquipment(Entity& entity, Item item);
+void applyAttributeOfItem(Entity& entity, Item item) {
+    switch(item.type) {
+        case SWORD:
+            entity.energyUsage = item.energyUsage;
+            entity.damage = item.attack.damage;
+            entity.criticalChance = item.attack.criticalChance;
+            entity.criticalDamage = item.attack.criticalDamage;
+            break;
+        case ARMOR:
+            entity.damageReduction = item.defense.damageReduction;
+            entity.damageReductionInDefenseMode = item.defense.defModeDamageReductionAddition;
+            break;
+        case POTION:
+            entity.HP = (item.effect.isRecoverAllHP) ? entity.maxHP : entity.HP;
+            addEntityHP(entity, item.effect.hpAddition);
+            if(item.effect.isMaxHPAdded) {
+                entity.maxHP += item.effect.hpAddition; 
+            }
+            addEntityHP(entity, item.effect.hpAddition);
+            entity.HPRegeneration += item.effect.hpRegeneration;
+            entity.damage += item.effect.damageAddition;
+            entity.maxEnergy += item.effect.energyAddition;
+            addEntityEnergy(entity, item.effect.energyAddition);
+            entity.energiRegeneration += item.effect.energyRegeneration;
+            break;
+        case ACCESSORIES:
+            entity.maxEnergy += item.effect.energyAddition;
+            entity.energiRegeneration += item.effect.energyRegeneration;
+            entity.damageReduction += item.defense.damageReduction;
+            entity.HPRegeneration += item.effect.hpRegeneration;
+            entity.criticalDamage += item.attack.criticalDamage;
+            entity.criticalChance += item.attack.criticalChance;
+            entity.maxHP += item.effect.hpAddition;
+            break;
+    }
+}
+
+void useEquipment(Entity& entity, Item item){
+    // CACAT KODE SEMENTARA [Perbaiki jika sempat]: Setiap pergantian equipment, peralatan yg terpakai tidak dikembalikan ke inventory.
+    switch(item.type) {
+        case SWORD: {
+            // Hapus item dari inventory
+            int position  = -1;
+            for(int i = 0; i < entity.inventory.sword.size(); i++) {
+                if(entity.inventory.sword[i].name == item.name) {
+                    position = i;
+                    break;
+                }
+            }
+            if(position != -1)
+                entity.inventory.sword.erase(entity.inventory.sword.begin() + position);
+            // Gunakan item
+            entity.equipment.sword = item;
+            break;
+        }
+        case ARMOR:{
+            // Hapus item dari inventory
+            int position  = -1;
+            for(int i = 0; i < entity.inventory.armor.size(); i++) {
+                if(entity.inventory.armor[i].name == item.name) {
+                    position = i;
+                    break;
+                }
+            }
+            if(position != -1)
+                entity.inventory.armor.erase(entity.inventory.armor.begin() + position);
+            // Gunakan item
+            entity.equipment.armor = item;
+            break;
+        }
+        case POTION:{
+            // find potion from inventory
+            int position  = -1;
+            for(int i = 0; i < entity.inventory.potion.size(); i++) {
+                if(entity.inventory.potion[i].name == item.name) {
+                    position = i;
+                    break;
+                }
+            }
+            if(position != -1)
+                entity.inventory.potion.erase(entity.inventory.potion.begin() + position);
+            break;
+        }
+        case ACCESSORIES:{ //PERILAKU KHUSUS ACCESSORIES: Langsung terpakai di equipment
+                          //JIKA SEMPAT, equipment accessories akan dibatasi sejumlah N
+            break;
+        }        
+    }
+    applyAttributeOfItem(entity, item);
+
+}
+
+void addToInventory(Entity& entity, Item item){
+    switch(item.type) {
+        case SWORD:
+            entity.inventory.sword.push_back(item);
+            break;
+        case ARMOR:
+            entity.inventory.armor.push_back(item);
+            break;
+        case POTION:
+            entity.inventory.potion.push_back(item);
+            break;
+        case ACCESSORIES:
+            useEquipment(entity, item); // khusus aksesoris, langsung dipakai.
+            break;
+    }
+}
+
 void showEntityStats(string title, Entity& entity);
 
 void setUpPlayer() {
@@ -481,6 +618,73 @@ int fightMenu() {
         cinClear();
     }
     return choice;
+}
+
+vector<Item> itemsCollectedAfterFight() {
+    vector<Item> itemsCollected = {};
+    for(int i = 0; i < itemsAvailableOnGame.size(); i++) {
+        Item item = itemsAvailableOnGame[i];
+        bool isCollected = (rand() * 100 + 1 <= item.chanceToBeFound * 100);
+        if(isCollected)
+            itemsCollected.push_back(item);
+    }
+    return itemsCollected;
+}
+
+void fightWin(){
+    clearTerminal();
+    // kalkulasi perolehan item
+    vector<Item> itemsCollected = itemsCollectedAfterFight();
+    // kalkulasi perolehan wajib 
+    const int addEnergy = 10;
+    addEntityHP(player, player.hpAdditionAfterFight);
+    addEntityEnergy(player, addEnergy);
+    switch(storyLine){
+        case GOBLIN_1:
+            itemsCollected.push_back(armor1);
+            break;
+        default:
+            break;
+    }
+    // interface kemenangan
+    cout << "====== MENANG ======" << endl;
+    cout << "Anda berhasil mengalahkan musuh" << endl << endl;
+    cout << "====== HASIL ======" << endl;
+    cout << "[HP] " << player.hpAdditionAfterFight << endl;
+    cout << "[ENERGI] " << addEnergy << endl;
+    for(int i = 0; i < itemsCollected.size(); i++) {
+        Item item = itemsCollected[i];
+        switch(item.type) {
+            case SWORD:{
+                cout << "[" << "PEDANG" << "] ";
+                break;
+            }
+            case ARMOR: {
+                cout << "[" << "ARMOR" << "] ";
+                break;
+            }
+            case POTION: {
+                cout << "[" << "RAMUAN" << "] ";
+                break;
+            }
+            case ACCESSORIES: {
+                cout << "[" << "AKSESORIS" << "] ";
+                break;
+            }
+
+        }
+        cout << item.name << endl;
+        addToInventory(player, item);
+        for(int j = 0; j < itemsOneTimeGet.size(); j++) {
+            Item item2 = itemsOneTimeGet[j];
+            if(item.name == item2.name){
+                itemsOneTimeGet.erase(itemsOneTimeGet.begin() + j);
+                itemsAvailableOnGame.erase(itemsAvailableOnGame.begin() + i);
+                j--;
+            }
+        }
+    }
+
 }
 
 void fightMode() {
@@ -566,14 +770,13 @@ void fightMode() {
         }
         if(enemy.HP <= 0) {
             // MENANG
-            // TODO() ...
             isFighting = false;
             break;
         }
         tapEnterToContinue();
     }
     // SHOW RESULT dan bonus item.
-    // ....
+    fightWin();
     tapEnterToContinue();
 
     switch(storyLine) {
@@ -600,112 +803,6 @@ int mainMenu() {
     return choice;
 }
 
-
-void applyAttributeOfItem(Entity& entity, Item item) {
-    switch(item.type) {
-        case SWORD:
-            entity.energyUsage = item.energyUsage;
-            entity.damage = item.attack.damage;
-            entity.criticalChance = item.attack.criticalChance;
-            entity.criticalDamage = item.attack.criticalDamage;
-            break;
-        case ARMOR:
-            entity.damageReduction = item.defense.damageReduction;
-            entity.damageReductionInDefenseMode = item.defense.defModeDamageReductionAddition;
-            break;
-        case POTION:
-            entity.HP = (item.effect.isRecoverAllHP) ? entity.maxHP : entity.HP;
-            addEntityHP(entity, item.effect.hpAddition);
-            entity.maxHP += item.effect.hpAddition; // efeknya memang disengaja untuk sekaligus memengaruhi max HP
-            entity.HPRegeneration += item.effect.hpRegeneration;
-            entity.damage += item.effect.damageAddition;
-            entity.maxEnergy += item.effect.energyAddition;
-            addEntityEnergy(entity, item.effect.energyAddition);
-            entity.energiRegeneration += item.effect.energyRegeneration;
-            break;
-        case ACCESSORIES:
-            entity.maxEnergy += item.effect.energyAddition;
-            entity.energiRegeneration += item.effect.energyRegeneration;
-            entity.damageReduction += item.defense.damageReduction;
-            entity.HPRegeneration += item.effect.hpRegeneration;
-            entity.criticalDamage += item.attack.criticalDamage;
-            entity.criticalChance += item.attack.criticalChance;
-            entity.maxHP += item.effect.hpAddition;
-            break;
-    }
-}
-
-void addToInventory(Entity& entity, Item item){
-    switch(item.type) {
-        case SWORD:
-            entity.inventory.sword.push_back(item);
-            break;
-        case ARMOR:
-            entity.inventory.armor.push_back(item);
-            break;
-        case POTION:
-            entity.inventory.potion.push_back(item);
-            break;
-        case ACCESSORIES:
-            useEquipment(entity, item); // khusus aksesoris, langsung dipakai.
-            break;
-    }
-}
-
-void useEquipment(Entity& entity, Item item){
-    // CACAT KODE SEMENTARA [Perbaiki jika sempat]: Setiap pergantian equipment, peralatan yg terpakai tidak dikembalikan ke inventory.
-    switch(item.type) {
-        case SWORD: {
-            // Hapus item dari inventory
-            int position  = -1;
-            for(int i = 0; i < entity.inventory.sword.size(); i++) {
-                if(entity.inventory.sword[i].name == item.name) {
-                    position = i;
-                    break;
-                }
-            }
-            if(position != -1)
-                entity.inventory.sword.erase(entity.inventory.sword.begin() + position);
-            // Gunakan item
-            entity.equipment.sword = item;
-            break;
-        }
-        case ARMOR:{
-            // Hapus item dari inventory
-            int position  = -1;
-            for(int i = 0; i < entity.inventory.armor.size(); i++) {
-                if(entity.inventory.armor[i].name == item.name) {
-                    position = i;
-                    break;
-                }
-            }
-            if(position != -1)
-                entity.inventory.armor.erase(entity.inventory.armor.begin() + position);
-            // Gunakan item
-            entity.equipment.armor = item;
-            break;
-        }
-        case POTION:{
-            // find potion from inventory
-            int position  = -1;
-            for(int i = 0; i < entity.inventory.potion.size(); i++) {
-                if(entity.inventory.potion[i].name == item.name) {
-                    position = i;
-                    break;
-                }
-            }
-            if(position != -1)
-                entity.inventory.potion.erase(entity.inventory.potion.begin() + position);
-            break;
-        }
-        case ACCESSORIES:{ //PERILAKU KHUSUS ACCESSORIES: Langsung terpakai di equipment
-                          //JIKA SEMPAT, equipment accessories akan dibatasi sejumlah N
-            break;
-        }        
-    }
-    applyAttributeOfItem(entity, item);
-
-}
 
 void setEquipmentMenu() {
     unsigned short int choice;
