@@ -201,7 +201,7 @@ void attack(Entity& attacker, Entity& attacked) {
 }
 
 Entity player = {
-    .name = "player",
+    "player",
     PLAYER,
     100,
     100,
@@ -213,10 +213,9 @@ Entity player = {
     0.10,
     0,
     0,
-    .equipment = {},
-    .inventory = {
-        .potion = {potionDamage, potionDamage, potionEnergy, potionHPAddition}
-    }
+    .equipment = {
+        .sword = sword1
+    },
 
 };
 
@@ -306,12 +305,28 @@ void clearTerminal() {
     #endif
 }
 
+enum GameState{
+    MAIN_MENU,
+    EQUIPMENT_MENU,
+    INVENTORY_MENU,
+    SHOW_STATS,
+    FIGHT,
+    STORY,
+};
+
+GameState gameState;
 
 void launchGame() {
     cout << "Mulai permainan?" << endl;
     cout << "Ketuk enter untuk memulai permainan...";
     cin.get();
 }
+
+enum StoryLine {
+    BACKGROUND
+};
+
+StoryLine storyLine;
 
 void storyBackground() {
     clearTerminal();
@@ -327,6 +342,15 @@ void storyBackground() {
     cin.get();
     cout << "\n\nAnda diperintahkan oleh Raja untuk menyelamatkan sang puteri!" << endl;
     cin.get();
+    gameState = MAIN_MENU;
+}
+
+void storyMode() {
+    switch(storyLine){
+        case BACKGROUND: {
+            storyBackground();
+        }
+    }
 }
 
 void fightMode() {
@@ -337,16 +361,6 @@ void fightMode() {
     }
 }
 
-enum GameState{
-    MAIN_MENU,
-    EQUIPMENT_MENU,
-    INVENTORY_MENU,
-    SHOW_STATS,
-    FIGHT,
-    STORY,
-};
-
-GameState gameState;
 
 int mainMenu() {
     int choice;
@@ -360,6 +374,7 @@ int mainMenu() {
     choice = (cin.fail()) ? 0 : choice; // 0 adalah kode untuk error
     return choice;
 }
+
 
 void applyAttributeOfItem(Entity& entity, Item item) {
     switch(item.type) {
@@ -604,8 +619,10 @@ int update() {
             gameState = MAIN_MENU;
             break;
         case FIGHT:
+            fightMode();
             break;
         case STORY:
+            storyMode();
             break;
     }
 
@@ -634,11 +651,9 @@ int update() {
 
 
 int main() {
-    // launchGame();
+    launchGame();
     gameState = STORY;
-    // storyBackground();
-
-    gameState = MAIN_MENU;
+    storyLine = BACKGROUND;
     int isPlaying = 1;
     while(isPlaying) {
         clearTerminal();
