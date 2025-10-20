@@ -358,6 +358,9 @@ enum GameState{
 
 GameState gameState;
 
+void useEquipment(Entity& entity, Item item);
+void showEntityStats(string title, Entity& entity);
+
 void setUpPlayer() {
     useEquipment(player, sword1);
 }
@@ -365,6 +368,7 @@ void setUpPlayer() {
 void launchGame() {
     cout << "Mulai permainan?" << endl;
     cout << "Ketuk enter untuk memulai permainan...";
+    ignoreCin();
     cin.get();
     setUpPlayer();
 }
