@@ -683,6 +683,11 @@ void storyMode() {
             gameState = FIGHT;
             break;
         }
+        case ENDING: {
+            endStory();
+            exit(0);
+            break;
+        }
     }
 }
 
@@ -752,8 +757,8 @@ void fightWin(){
     cout << "====== MENANG ======" << endl;
     cout << "Anda berhasil mengalahkan musuh" << endl << endl;
     cout << "====== HASIL ======" << endl;
-    cout << "[HP] " << player.hpAdditionAfterFight << endl;
-    cout << "[ENERGI] " << addEnergy << endl;
+    cout << "[HP] +" << player.hpAdditionAfterFight << endl;
+    cout << "[ENERGI] +" << addEnergy << endl;
     for(int i = 0; i < itemsCollected.size(); i++) {
         Item item = itemsCollected[i];
         switch(item.type) {
@@ -903,7 +908,7 @@ void fightMode() {
         }
     }
     gameState = MAIN_MENU;
-    gameState = (storyLine == BOSS) ? STORY : gameState;
+    gameState = (storyLine == ENDING) ? STORY : gameState;
 }
 
 
@@ -1066,27 +1071,46 @@ void showEntityStats(string title, Entity& entity ) {
     cout << "CRIT. CHANCE - " << entity.criticalChance << endl;
     cout << "CRIT. DAMAGE - " << entity.criticalDamage << endl;
     cout << "DAMAGE REDUCTION - " << entity.damageReduction << endl;
-    cout << "DMG REDUCTION DEF MODE - " << entity.damageReductionInDefenseMode;
+    if(entity.damageReductionInDefenseMode != 0)
+        cout << "DMG REDUCTION DEF MODE - " << entity.damageReductionInDefenseMode << endl;
 }
 
 void showItemEffectMenu() {
     clearTerminal();
-    cout << "===== EFEK ATRIBUT =====" << endl;
+    cout << "===== EFEK ATRIBUT =====" << endl;     
+    if(player.equipment.sword.name != "") {
+        Item item = player.equipment.sword;
+        cout << "[" << item.name << "]" << endl;
+        cout << "BIAYA ENERGI - " << item.energyUsage << endl;
+        cout << "DAMAGE - " << item.attack.damage << endl;
+        cout << "CRIT. CHANCE - " << item.attack.criticalChance << endl;
+        cout << "CRIT. DAMAGE - " << item.attack.criticalDamage << endl;
+        cout << endl;
+    }
     for(Item item: player.inventory.sword) {
         cout << "[" << item.name << "]" << endl;
         cout << "BIAYA ENERGI - " << item.energyUsage << endl;
         cout << "DAMAGE - " << item.attack.damage << endl;
         cout << "CRIT. CHANCE - " << item.attack.criticalChance << endl;
         cout << "CRIT. DAMAGE - " << item.attack.criticalDamage << endl;
+        cout << endl;
     }
-    cout << endl;
+    
+    if(player.equipment.armor.name != "") {
+        Item item = player.equipment.armor;
+        cout << "[" << item.name << "]" << endl;
+        cout << "BIAYA ENERGI - " << item.energyUsage << endl;
+        cout << "DAMAGE REDUCTION - " << item.defense.damageReduction << endl;
+        cout << "DAMAGE REDUCTION DEF MODE - +" << item.defense.defModeDamageReductionAddition << endl;
+        cout << endl;
+    }
     for(Item item: player.inventory.armor) {
         cout << "[" << item.name << "]" << endl;
         cout << "BIAYA ENERGI - " << item.energyUsage << endl;
         cout << "DAMAGE REDUCTION - " << item.defense.damageReduction << endl;
         cout << "DAMAGE REDUCTION DEF MODE - +" << item.defense.defModeDamageReductionAddition << endl;
+        cout << endl;
     }
-    cout << endl;
     for(Item item: player.inventory.potion) {
         cout << "[" << item.name << "]" << endl;
         if(item.attack.damage != 0)
@@ -1104,7 +1128,7 @@ void showItemEffectMenu() {
         if(item.effect.isMaxHPAdded)
             cout << "PENAMBAHAN KAPASITAS HP +" << item.effect.hpAddition << endl;
         if(item.effect.hpRegeneration != 0)
-            cout << "REGENERASI HP" << item.effect.hpRegeneration << endl;
+            cout << "REGENERASI HP " << item.effect.hpRegeneration << endl;
         if(item.effect.isRecoverAllHP)
             cout << "MENGEMBALIKAN SELURUH HP " << endl;
         if(item.effect.damageAddition != 0)
@@ -1113,20 +1137,21 @@ void showItemEffectMenu() {
             cout << "PENAMBAHAN ENERGI " << item.effect.energyAddition << endl;
         if(item.effect.energyRegeneration != 0)
             cout << "REGENERASI ENERGY " << item.effect.energyRegeneration << endl;
+        cout << endl;
     }
-    cout << endl;
     for(Item item: player.equipment.accessories) {
         cout << "[" << item.name << "]" << endl;
         if(item.effect.hpAddition != 0)
             cout << "PENAMBAHAN HP +" << item.effect.hpAddition << endl;
         if(item.effect.hpRegeneration != 0)
-            cout << "REGENERASI HP" << item.effect.hpRegeneration << endl;
+            cout << "REGENERASI HP " << item.effect.hpRegeneration << endl;
         if(item.effect.damageAddition != 0)
             cout << "PENAMBAHAN DAMAGE " << item.effect.damageAddition << endl;
         if(item.effect.energyAddition != 0)
             cout << "PENAMBAHAN ENERGI " << item.effect.energyAddition << endl;
         if(item.effect.energyRegeneration != 0)
             cout << "REGENERASI ENERGY " << item.effect.energyRegeneration << endl;
+        cout << endl;
     }
     cout << endl;
     cout << "=====================" << endl;
