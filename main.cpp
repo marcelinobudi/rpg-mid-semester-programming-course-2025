@@ -8,8 +8,23 @@
 #include <ctime>
 using namespace std;
 
-void ignoreCin() {
+// mehgapus karakter tersisa di buffer
+void cinIgnore() {
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
+
+// digunakan setelah melakukan pengecekan cin.fail()
+void cinClear() {
+    cin.clear();
+    cinIgnore();
+}
+
+void tapEnterToContinue() {
+    if(cin.fail()) {
+        cin.clear();
+    }
+    cinIgnore();
+    cin.get();
 }
 
 enum ItemType {
@@ -210,7 +225,20 @@ void addEntityEnergy(Entity& entity, int energy) {
     entity.energy = (entity.energy <= entity.maxEnergy) ? entity.energy : entity.maxEnergy;
 }
 
-float damageCalculation(Entity& attacker) {
+bool isEnergyEnough(Entity& entity) {
+    return entity.energy >= entity.energyUsage;
+}
+
+int calculateDamageReduction(int damage, int damageReduction) {
+    int substraction = damage - damageReduction;
+    if(substraction >= 0)
+        return damageReduction;
+    else {
+        return damage;
+    }
+}
+
+float calculateDamage(Entity& attacker) {
     float damage;
     float criticalDamage = 0;
     bool isDamageCritical = ((rand() % 100 + 1) < attacker.criticalChance * 100) ? true : false; 
@@ -221,14 +249,32 @@ float damageCalculation(Entity& attacker) {
     return damage;
 }
 
-void attack(Entity& attacker, Entity& attacked) {
-    int damage = damageCalculation(attacker);
-    attacked.HP -= damage;
+bool calculateWetherEnemyAttackOrNot(Entity& enemy) {
+    const int attackChance = 70;
+    int random = (rand() % 100 + 1);
+    cout << random << endl;
+    tapEnterToContinue();
+    return (isEnergyEnough(enemy)) ? (attackChance > (random)) : false;
 }
 
 void defense(Entity& entity) {
-    addEntityEnergy(entity, entity.energiRegeneration + entity.energiRegeneration);
+    addEntityEnergy(entity, entity.energiRegeneration);
+    cout << "[" << entity.name << "] " << "BERTAHAN!" << endl;
 }
+
+void attack(Entity& attacker, Entity& attacked) {
+    if(isEnergyEnough(attacker)){
+        int damage = calculateDamage(attacker);
+        damage -= calculateDamageReduction(damage, attacked.damageReduction);
+        attacked.HP -= damage;
+        attacker.energy -= attacker.energyUsage;
+        cout << "[" << attacker.name << "] " << "Damage: " << damage << endl;
+    } else { // Sengaja ditambahkan walaupun ada mekanisme dari luar function. Ini untuk jaga-jaga kalau saya lalai atau lupa
+        cout << "[" << attacker.name << "] " << "BERTAHAN! Energi tidak cukup" << endl;
+    }
+}
+
+
 
 void regeneration(Entity& entity) {
     addEntityHP(entity, entity.HPRegeneration);
@@ -342,8 +388,7 @@ void clearTerminal() {
 void gameLose() {
     clearTerminal();
     cout << "Sayang sekali, sang pejuang kalah dalam pertarungan...";
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
     exit(0);
 }
 
@@ -368,8 +413,7 @@ void setUpPlayer() {
 void launchGame() {
     cout << "Mulai permainan?" << endl;
     cout << "Ketuk enter untuk memulai permainan...";
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
     setUpPlayer();
 }
 
@@ -386,24 +430,17 @@ StoryLine storyLine;
 void storyBackground() {
     clearTerminal();
     cout << "Terdapat kerajaan bernama valoria...(enter untuk lanjut)";
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
     cout << "Akhir-akhir ini, kerajaan valoria menghadapi banyak masalah. Salah satunya adalah kemunculan mahluk asing yg sering mengacaukan kerajaan...";
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
     cout << "Monster-monster tersebut sering mengganggu masyarakat. Walaupun prajurit sudah dikerahkan, kemunculannya tidak pernah berhenti...";
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
     cout << "\nTibalah masanya dimana monster-monster mulai mengganggu kehidupan para bangsawan...";
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
     cout << "Pada malam hari, monster datang ke istana dan menculik sang puteri raja...";
-    ignoreCin();
-    cin.get();
-    ignoreCin();
+    tapEnterToContinue();
     cout << "\n\nAnda diperintahkan oleh Raja untuk menyelamatkan sang puteri!" << endl;
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
     gameState = MAIN_MENU;
 }
 void storyGoblin1() {
@@ -434,6 +471,7 @@ int fightMenu() {
     cin >> choice;
     if(cin.fail() || choice > 3 ||choice < 1 ) {
         choice = 0;
+        cinClear();
     }
     return choice;
 }
@@ -472,56 +510,62 @@ void fightMode() {
 
         clearTerminal();
         showEntityStats("PEMAIN", player);
+        cout << endl;
         showEntityStats("MUSUH", enemy);
         cout << endl;
         choice = fightMenu();
+        cout << "=== HASIL KEPUTUSAN ===" << endl;
         // giliran player
         switch(choice) {
             case 1: {
-                attack(player, enemy);
+                if(isEnergyEnough(player))
+                    attack(player, enemy);
+                else  
+                    cout << "Energi tidak cukup...";
+                    continue;
                 break;
             } 
             case 2: {
                 defense(player);
+                break;
             }
             case 3: {
                 isFighting = false;
                 gameState = MAIN_MENU;
                 return;
-                break;
             }
             default: {
                 cout << "ERROR: Mungkin ada kesalahan input" << endl;
-                ignoreCin();
-                cin.get();
+                tapEnterToContinue();
                 break;
             }
         }
         // giliran musuh
-        bool isEntityAttackPlayer = rand() % 2;
+        bool isEntityAttackPlayer = calculateWetherEnemyAttackOrNot(enemy);
         if(isEntityAttackPlayer) {
-            enemy.damage -= (choice == 2) ? player.damageReductionInDefenseMode : 0;
-            enemy.damage = (enemy.damage >= 0) ? enemy.damage : 0;
+            int damageReduction = calculateDamageReduction(enemy.damage, player.damageReductionInDefenseMode);
+            enemy.damage -= damageReduction;
             attack(enemy, player);
-            enemy.damage += (choice == 2) ? player.damageReductionInDefenseMode : 0;
+            enemy.damage += damageReduction;
         } else{
             defense(enemy);
         }
         // cek kondisi entity
         if(player.HP <= 0) {
             // KALAH TOTAL
-            gameLose();
+            gameLose(); // otomatis keluar dari game
         }
         if(enemy.HP <= 0) {
             // MENANG
             // TODO() ...
             isFighting = false;
+            break;
         }
+        tapEnterToContinue();
     }
     // SHOW RESULT dan bonus item.
     // ....
-    ignoreCin();
-    cin.get();
+    tapEnterToContinue();
 
     switch(storyLine) {
         case GOBLIN_1: {
@@ -543,6 +587,7 @@ int mainMenu() {
     cout << "Pilih : ";
     cin >> choice;
     choice = (cin.fail()) ? 0 : choice; // 0 adalah kode untuk error
+    cinClear();
     return choice;
 }
 
@@ -672,6 +717,7 @@ void setEquipmentMenu() {
             cin >> choice;
             if(!cin.fail() && choice >=1 && choice <= 3)
                 break;
+            cinClear();
         }
 
         clearTerminal();
@@ -686,6 +732,7 @@ void setEquipmentMenu() {
             cin >> choiceSword;
             
             if(cin.fail() || 1 > choiceSword || player.inventory.sword.size() < choiceSword) {
+                cinClear();
                 continue;
             }
             
@@ -702,6 +749,7 @@ void setEquipmentMenu() {
             cout << "Ganti dengan : ";
             cin >> choiceArmor;
             if(cin.fail() || 1 > choiceArmor || player.inventory.armor.size() < choiceArmor) {
+                cinClear();
                 continue;
             }
             
@@ -724,6 +772,7 @@ int potionMenu() {
     cout << "Pilih: ";
     cin >> choice;
     if(cin.fail() || choice == 0 || choice > player.inventory.potion.size() + 1) {
+        cinClear();
         return 1;
     }
     if(choice == 1) {
@@ -735,7 +784,7 @@ int potionMenu() {
 }
 
 void inventoryMenu() {
-    unsigned short int choice;
+    unsigned short int choice = 0;
     while(true) {
         while(true){
             clearTerminal();
@@ -757,8 +806,11 @@ void inventoryMenu() {
             cout << "[2] Kembali ke main menu" << endl;
             cout << "Pilihan: " << endl;
             cin >> choice;
-            if(!cin.fail() && choice >=1 && choice <= 2)
+            if(!cin.fail() && choice >=1 && choice <= 2){
                 break;
+            }
+            cinClear();
+            choice = 0;
         }
         if(choice == 1) {
             int onPotionMenu = 1;
@@ -804,8 +856,7 @@ int update() {
             clearTerminal();
             showEntityStats("PEMAIN", player);
             cout << "Tekan enter untuk kembali...";
-            ignoreCin();
-            cin.get();
+            tapEnterToContinue();
             gameState = MAIN_MENU;
             break;
         case FIGHT:
@@ -843,9 +894,10 @@ int update() {
 
 int main() {
     srand(time(NULL));
+    
     launchGame();
-    gameState = STORY;
-    storyLine = BACKGROUND;
+    gameState = FIGHT; //STORY
+    storyLine = GOBLIN_1; //BACKGROUND
     int isPlaying = 1;
     while(isPlaying) {
         clearTerminal();
@@ -853,6 +905,6 @@ int main() {
         isPlaying = update();
     }
 
-    cin.get();
+    tapEnterToContinue();
     return 0;
 }
