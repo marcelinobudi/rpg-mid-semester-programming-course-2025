@@ -5,6 +5,7 @@
 #include <array>
 #include <cassert>
 #include <limits>
+#include <ctime>
 using namespace std;
 
 void ignoreCin() {
@@ -50,9 +51,9 @@ struct Item {
 };
 
 struct Equipment{
-    Item sword;
-    Item armor;
-    vector<Item> accessories;
+    Item sword = {};
+    Item armor = {};
+    vector<Item> accessories = {};
 };
 
 struct Inventory{
@@ -71,16 +72,18 @@ enum EntityType {
 struct Entity {
     string name;
     EntityType type;
-    int maxHP;
-    int HP;
-    int energy;
-    int energyUsage;
-    int damage;
-    int HPRegeneration;
-    int energiRegeneration;
-    float criticalChance;
-    float criticalDamage;
-    int damageReduction;
+    int maxHP= 0;
+    int HP = 0;
+    int energy = 0;
+    int maxEnergy = 0;
+    int energyUsage = 0;
+    int damage = 0;
+    int HPRegeneration = 0;
+    int energiRegeneration = 0;
+    float criticalChance = 0;
+    float criticalDamage = 0;
+    int damageReduction = 0;
+    int damageReductionInDefenseMode = 0;
     Equipment equipment; //UNTUK SEMENTARA, equipment hanya fitur untuk player.
     Inventory inventory;
 };
@@ -196,7 +199,39 @@ Item accessoriesNecklace = {
     {5},
     {0,5,false, false, 0,0,0,5}
 };
+
+void addEntityHP(Entity& entity, int HP) {
+    entity.HP += HP;
+    entity.HP = (entity.HP <= entity.maxHP) ? entity.HP : entity.maxHP;
+}
+
+void addEntityEnergy(Entity& entity, int energy) {
+    entity.energy += energy;
+    entity.energy = (entity.energy <= entity.maxEnergy) ? entity.energy : entity.maxEnergy;
+}
+
+float damageCalculation(Entity& attacker) {
+    float damage;
+    float criticalDamage = 0;
+    bool isDamageCritical = ((rand() % 100 + 1) < attacker.criticalChance * 100) ? true : false; 
+    if(isDamageCritical){
+        criticalDamage = attacker.damage * (attacker.criticalDamage + (rand() % 20 + 1) - 10)/100.0;
+    }
+    damage = attacker.damage + criticalDamage;
+    return damage;
+}
+
 void attack(Entity& attacker, Entity& attacked) {
+    int damage = damageCalculation(attacker);
+    attacked.HP -= damage;
+}
+
+void defense(Entity& entity) {
+    addEntityEnergy(entity, entity.energiRegeneration + entity.energiRegeneration);
+}
+
+void regeneration(Entity& entity) {
+    addEntityHP(entity, entity.HPRegeneration);
 
 }
 
@@ -206,6 +241,7 @@ Entity player = {
     100,
     100,
     20,
+    20,
     0,
     5,
     5,
@@ -213,9 +249,6 @@ Entity player = {
     0.10,
     0,
     0,
-    .equipment = {
-        .sword = sword1
-    },
 
 };
 
@@ -224,6 +257,7 @@ Entity goblin1 = {
     GOBLIN,
     30,
     30,
+    20,
     20,
     5,
     15,
@@ -240,6 +274,7 @@ Entity goblin2 = {
     40,
     40,
     24,
+    24,
     4,
     20,
     2,
@@ -254,6 +289,7 @@ Entity goblin3 = {
     GOBLIN,
     30,
     30,
+    20,
     20,
     7,
     40,
@@ -270,6 +306,7 @@ Entity goblin4 = {
     60,
     60,
     30,
+    30,
     5,
     35,
     5,
@@ -285,6 +322,7 @@ Entity finalBoss = {
     120,
     120,
     30,
+    30,
     5,
     40,
     10,
@@ -293,16 +331,20 @@ Entity finalBoss = {
     0.10
 };
 
-
-
-
-
 void clearTerminal() {
     #ifdef _WIN32
         system("cls");
     #else 
         system("clear");
     #endif
+}
+
+void gameLose() {
+    clearTerminal();
+    cout << "Sayang sekali, sang pejuang kalah dalam pertarungan...";
+    ignoreCin();
+    cin.get();
+    exit(0);
 }
 
 enum GameState{
@@ -316,49 +358,174 @@ enum GameState{
 
 GameState gameState;
 
+void setUpPlayer() {
+    useEquipment(player, sword1);
+}
+
 void launchGame() {
     cout << "Mulai permainan?" << endl;
     cout << "Ketuk enter untuk memulai permainan...";
     cin.get();
+    setUpPlayer();
 }
 
 enum StoryLine {
-    BACKGROUND
+    BACKGROUND,
+    GOBLIN_1,
+    GOBLIN_2,
+    GOBLIN_3,
+    GOBLIN_4,
+    BOSS
 };
-
 StoryLine storyLine;
 
 void storyBackground() {
     clearTerminal();
     cout << "Terdapat kerajaan bernama valoria...(enter untuk lanjut)";
+    ignoreCin();
     cin.get();
     cout << "Akhir-akhir ini, kerajaan valoria menghadapi banyak masalah. Salah satunya adalah kemunculan mahluk asing yg sering mengacaukan kerajaan...";
+    ignoreCin();
     cin.get();
     cout << "Monster-monster tersebut sering mengganggu masyarakat. Walaupun prajurit sudah dikerahkan, kemunculannya tidak pernah berhenti...";
+    ignoreCin();
     cin.get();
     cout << "\nTibalah masanya dimana monster-monster mulai mengganggu kehidupan para bangsawan...";
+    ignoreCin();
     cin.get();
     cout << "Pada malam hari, monster datang ke istana dan menculik sang puteri raja...";
+    ignoreCin();
     cin.get();
+    ignoreCin();
     cout << "\n\nAnda diperintahkan oleh Raja untuk menyelamatkan sang puteri!" << endl;
+    ignoreCin();
     cin.get();
     gameState = MAIN_MENU;
 }
+void storyGoblin1() {
 
+}
 void storyMode() {
     switch(storyLine){
         case BACKGROUND: {
             storyBackground();
+            storyLine = GOBLIN_1;
+            break;
+        }
+        case GOBLIN_1: {
+            storyGoblin1();
+            gameState = FIGHT;
+            break;
         }
     }
 }
 
+int fightMenu() {
+    int choice;
+    cout << "====== MENU ======" << endl;
+    cout << "[1] Serang" << endl;
+    cout << "[2] Bertahan" << endl;
+    cout << "[3] Menyerah" << endl;
+    cout << "pilih: ";
+    cin >> choice;
+    if(cin.fail() || choice > 3 ||choice < 1 ) {
+        choice = 0;
+    }
+    return choice;
+}
+
 void fightMode() {
+    Entity enemy;
+    switch(storyLine){
+        case GOBLIN_1: {
+            enemy = goblin1;
+            break;
+        }
+        case GOBLIN_2: {
+            enemy = goblin2;
+            break;
+        }
+        case GOBLIN_3: {
+            enemy = goblin3;
+            break;
+        }
+        case GOBLIN_4: {
+            enemy = goblin4;
+            break;
+        }
+        case BOSS: {
+            enemy = finalBoss;
+            break;
+        }
+        default: {
+            cout << "ERROR: Ada kesalahan. tidak ada skenario pertarungan di sini." << endl;
+            exit(1);
+        }
+    }
     bool isFighting = true;
     while(isFighting) {
-        clearTerminal();
+        int choice;
 
+        clearTerminal();
+        showEntityStats("PEMAIN", player);
+        showEntityStats("MUSUH", enemy);
+        cout << endl;
+        choice = fightMenu();
+        // giliran player
+        switch(choice) {
+            case 1: {
+                attack(player, enemy);
+                break;
+            } 
+            case 2: {
+                defense(player);
+            }
+            case 3: {
+                isFighting = false;
+                gameState = MAIN_MENU;
+                return;
+                break;
+            }
+            default: {
+                cout << "ERROR: Mungkin ada kesalahan input" << endl;
+                ignoreCin();
+                cin.get();
+                break;
+            }
+        }
+        // giliran musuh
+        bool isEntityAttackPlayer = rand() % 2;
+        if(isEntityAttackPlayer) {
+            enemy.damage -= (choice == 2) ? player.damageReductionInDefenseMode : 0;
+            enemy.damage = (enemy.damage >= 0) ? enemy.damage : 0;
+            attack(enemy, player);
+            enemy.damage += (choice == 2) ? player.damageReductionInDefenseMode : 0;
+        } else{
+            defense(enemy);
+        }
+        // cek kondisi entity
+        if(player.HP <= 0) {
+            // KALAH TOTAL
+            gameLose();
+        }
+        if(enemy.HP <= 0) {
+            // MENANG
+            // TODO() ...
+            isFighting = false;
+        }
     }
+    // SHOW RESULT dan bonus item.
+    // ....
+    ignoreCin();
+    cin.get();
+
+    switch(storyLine) {
+        case GOBLIN_1: {
+            storyLine = GOBLIN_2;
+            break;
+        }
+    }
+    gameState = MAIN_MENU;
 }
 
 
@@ -386,24 +553,43 @@ void applyAttributeOfItem(Entity& entity, Item item) {
             break;
         case ARMOR:
             entity.damageReduction = item.defense.damageReduction;
+            entity.damageReductionInDefenseMode = item.defense.defModeDamageReductionAddition;
             break;
         case POTION:
             entity.HP = (item.effect.isRecoverAllHP) ? entity.maxHP : entity.HP;
-            entity.HP += item.effect.hpAddition;
+            addEntityHP(entity, item.effect.hpAddition);
             entity.maxHP += item.effect.hpAddition; // efeknya memang disengaja untuk sekaligus memengaruhi max HP
             entity.HPRegeneration += item.effect.hpRegeneration;
             entity.damage += item.effect.damageAddition;
-            entity.energy += item.effect.energyAddition;
+            entity.maxEnergy += item.effect.energyAddition;
+            addEntityEnergy(entity, item.effect.energyAddition);
             entity.energiRegeneration += item.effect.energyRegeneration;
             break;
         case ACCESSORIES:
-            entity.energy += item.effect.energyAddition;
+            entity.maxEnergy += item.effect.energyAddition;
             entity.energiRegeneration += item.effect.energyRegeneration;
             entity.damageReduction += item.defense.damageReduction;
             entity.HPRegeneration += item.effect.hpRegeneration;
             entity.criticalDamage += item.attack.criticalDamage;
             entity.criticalChance += item.attack.criticalChance;
             entity.maxHP += item.effect.hpAddition;
+            break;
+    }
+}
+
+void addToInventory(Entity& entity, Item item){
+    switch(item.type) {
+        case SWORD:
+            entity.inventory.sword.push_back(item);
+            break;
+        case ARMOR:
+            entity.inventory.armor.push_back(item);
+            break;
+        case POTION:
+            entity.inventory.potion.push_back(item);
+            break;
+        case ACCESSORIES:
+            useEquipment(entity, item); // khusus aksesoris, langsung dipakai.
             break;
     }
 }
@@ -589,7 +775,7 @@ void showEntityStats(string title, Entity& entity ) {
     cout << "==== STATUS " << title << " ====" << endl;
     cout << "HP - " << entity.HP << "/" << entity.maxHP << endl;
     cout << "REGENERASI HP - " << entity.HPRegeneration << endl;
-    cout << "ENERGI - " << entity.energy << endl;
+    cout << "ENERGI - " << entity.energy << "/" << entity.maxEnergy << endl;
     cout << "REGENERASI ENERGI - " << entity.energiRegeneration << endl;
     cout << "BIAYA ENERGI (Setiap memilih opsi menyerang) - " << entity.energyUsage << endl;
     cout << "DAMAGE - " << entity.damage << endl;
@@ -639,6 +825,7 @@ int update() {
             gameState = SHOW_STATS;
             break;
         case 4:
+            gameState = STORY;
             break;
         case 0:
         default:
@@ -651,6 +838,7 @@ int update() {
 
 
 int main() {
+    srand(time(NULL));
     launchGame();
     gameState = STORY;
     storyLine = BACKGROUND;
