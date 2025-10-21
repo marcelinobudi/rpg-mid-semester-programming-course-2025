@@ -9,7 +9,6 @@
 #include <cmath>
 using namespace std;
 
-
 // UTILITY
 // mehgapus karakter tersisa di buffer
 void cinIgnore() {
