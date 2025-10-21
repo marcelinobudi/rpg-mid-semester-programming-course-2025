@@ -9,6 +9,8 @@
 #include <cmath>
 using namespace std;
 
+
+// UTILITY
 // mehgapus karakter tersisa di buffer
 void cinIgnore() {
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
@@ -28,6 +30,8 @@ void tapEnterToContinue() {
     cin.get();
 }
 
+
+// CORE
 enum ItemType {
     SWORD,
     ARMOR,
@@ -255,18 +259,22 @@ void addEntityEnergy(Entity& entity, int energy) {
     entity.energy = (entity.energy <= entity.maxEnergy) ? entity.energy : entity.maxEnergy;
 }
 
+void addEntityDamageReduction(Entity& entity, int damageReduction){
+    entity.damageReduction += damageReduction;
+}
+
 bool isEnergyEnough(Entity& entity) {
     return entity.energy >= entity.energyUsage;
 }
 
 int calculateDamageReduction(int damage, int damageReduction) {
-    int substraction = damage - damageReduction;
-    if(substraction >= 0)
+    if(damage >= damageReduction)
         return damageReduction;
     else {
         return damage;
     }
 }
+
 
 float calculateDamage(Entity& attacker) {
     float damage;
@@ -441,6 +449,10 @@ enum GameState{
 
 GameState gameState;
 
+void changeGameState(GameState state){
+    gameState = state;
+}
+
 void applyAttributeOfItem(Entity& entity, Item item) {
     switch(item.type) {
         case SWORD:
@@ -469,7 +481,7 @@ void applyAttributeOfItem(Entity& entity, Item item) {
         case ACCESSORIES:
             entity.maxEnergy += item.effect.energyAddition;
             entity.energiRegeneration += item.effect.energyRegeneration;
-            entity.damageReduction += item.defense.damageReduction;
+            addEntityDamageReduction(entity, item.defense.damageReduction);
             entity.HPRegeneration += item.effect.hpRegeneration;
             entity.criticalDamage += item.attack.criticalDamage;
             entity.criticalChance += item.attack.criticalChance;
@@ -478,52 +490,35 @@ void applyAttributeOfItem(Entity& entity, Item item) {
     }
 }
 
+void removeItemFromInventory(Entity& entity, Item item) {
+    if(item.type == ACCESSORIES) return; // Aksesoris langsung ada di equipment. Tidak mungkin ada di inventory
+    // Hapus item dari inventory
+    int position  = -1;
+    vector<Item>& inventory = (item.type == SWORD) ? entity.inventory.sword : (item.type == ARMOR) ? entity.inventory.armor : entity.inventory.potion;
+    for(int i = 0; i < inventory.size(); i++) {
+        if(inventory[i].name == item.name) {
+            position = i;
+            break;
+        }
+    }
+    if(position != -1)
+        inventory.erase(inventory.begin() + position);
+}
+
 void useEquipment(Entity& entity, Item item){
     // CACAT KODE SEMENTARA [Perbaiki jika sempat]: Setiap pergantian equipment, peralatan yg terpakai tidak dikembalikan ke inventory.
     switch(item.type) {
         case SWORD: {
-            // Hapus item dari inventory
-            int position  = -1;
-            for(int i = 0; i < entity.inventory.sword.size(); i++) {
-                if(entity.inventory.sword[i].name == item.name) {
-                    position = i;
-                    break;
-                }
-            }
-            if(position != -1)
-                entity.inventory.sword.erase(entity.inventory.sword.begin() + position);
             // Gunakan item
             entity.equipment.sword = item;
             break;
         }
         case ARMOR:{
-            // Hapus item dari inventory
-            int position  = -1;
-            for(int i = 0; i < entity.inventory.armor.size(); i++) {
-                if(entity.inventory.armor[i].name == item.name) {
-                    position = i;
-                    break;
-                }
-            }
-            if(position != -1)
-                entity.inventory.armor.erase(entity.inventory.armor.begin() + position);
-            // Gunakan item
             entity.equipment.armor = item;
             break;
         }
-        case POTION:{
-            // find potion from inventory
-            int position  = -1;
-            for(int i = 0; i < entity.inventory.potion.size(); i++) {
-                if(entity.inventory.potion[i].name == item.name) {
-                    position = i;
-                    break;
-                }
-            }
-            if(position != -1)
-                entity.inventory.potion.erase(entity.inventory.potion.begin() + position);
+        case POTION:
             break;
-        }
         case ACCESSORIES:{ //PERILAKU KHUSUS ACCESSORIES: Langsung terpakai di equipment
                           //JIKA SEMPAT, equipment accessories akan dibatasi sejumlah N
             entity.equipment.accessories.push_back(item);
@@ -531,10 +526,10 @@ void useEquipment(Entity& entity, Item item){
         }        
     }
     applyAttributeOfItem(entity, item);
+    removeItemFromInventory(entity, item);
+}  
 
-}
-
-void addToInventory(Entity& entity, Item item){
+void addItemToInventory(Entity& entity, Item item){
     switch(item.type) {
         case SWORD:
             entity.inventory.sword.push_back(item);
@@ -576,6 +571,10 @@ enum StoryLine {
 };
 StoryLine storyLine;
 
+void changeStoryLine(StoryLine line) {
+    storyLine = line;
+}
+
 void storyBackground() {
     clearTerminal();
     cout << "Terdapat kerajaan bernama valoria...(enter untuk lanjut)";
@@ -590,7 +589,7 @@ void storyBackground() {
     tapEnterToContinue();
     cout << "\n\nAnda diperintahkan oleh Raja untuk menyelamatkan sang puteri!" << endl;
     tapEnterToContinue();
-    gameState = MAIN_MENU;
+    changeGameState(MAIN_MENU);
 }
 void storyGoblin1() {
     clearTerminal();
@@ -655,32 +654,32 @@ void storyMode() {
     switch(storyLine){
         case BACKGROUND: {
             storyBackground();
-            storyLine = GOBLIN_1;
+            changeStoryLine(GOBLIN_1);
             break;
         }
         case GOBLIN_1: {
             storyGoblin1();
-            gameState = FIGHT;
+            changeGameState(FIGHT);
             break;
         }
         case GOBLIN_2: {
             storyGoblin2();
-            gameState = FIGHT;
+            changeGameState(FIGHT);
             break;
         }
         case GOBLIN_3: {
             storyGoblin3();
-            gameState = FIGHT;
+            changeGameState(FIGHT);
             break;
         }
         case GOBLIN_4: {
             storyGoblin4();
-            gameState = FIGHT;
+            changeGameState(FIGHT);
             break;
         }
         case BOSS: {
             storyBoss();
-            gameState = FIGHT;
+            changeGameState(FIGHT);
             break;
         }
         case ENDING: {
@@ -706,12 +705,16 @@ int fightMenu() {
     return choice;
 }
 
+// formula probabilitas item didapatkan
+float isItemCollectedAfterWar(Item& item) {
+    return (rand() % 100 + 1 <= item.chanceToBeFound * 100);
+}
+
 vector<Item> itemsCollectedAfterFight() {
     vector<Item> itemsCollected = {};
     for(int i = 0; i < itemsAvailableOnGame.size(); i++) {
         Item item = itemsAvailableOnGame[i];
-        bool isCollected = (rand() % 100 + 1 <= item.chanceToBeFound * 100);
-        if(isCollected)
+        if(isItemCollectedAfterWar(item))
             itemsCollected.push_back(item);
     }
     return itemsCollected;
@@ -781,7 +784,7 @@ void fightWin(){
 
         }
         cout << item.name << endl;
-        addToInventory(player, item);
+        addItemToInventory(player, item);
         for(int j = 0; j < itemsOneTimeGet.size(); j++) {
             Item item2 = itemsOneTimeGet[j];
             if(item.name == item2.name){
@@ -832,6 +835,7 @@ void fightMode() {
         cout << endl;
         choice = fightMenu();
         cout << "=== HASIL KEPUTUSAN ===" << endl;
+
         // giliran player
         switch(choice) {
             case 1: {
@@ -840,6 +844,7 @@ void fightMode() {
                 }
                 else  {
                     cout << "Energi tidak cukup...";
+                    tapEnterToContinue();
                     continue;
                 }
                 break;
@@ -850,22 +855,24 @@ void fightMode() {
             }
             case 3: {
                 isFighting = false;
-                gameState = MAIN_MENU;
+                changeGameState(MAIN_MENU);
                 return;
             }
             default: {
-                cout << "ERROR: Mungkin ada kesalahan input" << endl;
+                cout << "ERROR: Mungkin ada kesalahan input\nTekan enter untuk memilih ulang..." << endl;
                 tapEnterToContinue();
+                continue;
                 break;
             }
         }
         // giliran musuh
         bool isEntityAttackPlayer = calculateWetherEnemyAttackOrNot(enemy);
         if(isEntityAttackPlayer) {
+            // Implementasi konsep damage reduction di fase bertahan
             int damageReduction = (choice == 2) ? calculateDamageReduction(enemy.damage, player.damageReductionInDefenseMode) : 0;
-            enemy.damage -= damageReduction;
+            addEntityDamageReduction(player, damageReduction);
             attack(enemy, player);
-            enemy.damage += damageReduction;
+            addEntityDamageReduction(player, -damageReduction); // kembalikan ke semula
         } else{
             defense(enemy);
         }
@@ -887,28 +894,28 @@ void fightMode() {
 
     switch(storyLine) {
         case GOBLIN_1: {
-            storyLine = GOBLIN_2;
+            changeStoryLine(GOBLIN_2);
             break;
         }
         case GOBLIN_2: {
-            storyLine = GOBLIN_3;
+            changeStoryLine(GOBLIN_3);
             break;
         }
         case GOBLIN_3: {
-            storyLine = GOBLIN_4;
+            changeStoryLine(GOBLIN_4);
             break;
         }
         case GOBLIN_4: {
-            storyLine = BOSS;
+            changeStoryLine(BOSS);
             break;
         }
         case BOSS: {
-            storyLine = ENDING;
+            changeStoryLine(ENDING);
             break;
         }
     }
-    gameState = MAIN_MENU;
-    gameState = (storyLine == ENDING) ? STORY : gameState;
+    changeGameState(MAIN_MENU);
+    changeGameState((storyLine == ENDING) ? STORY : gameState);
 }
 
 
@@ -940,13 +947,14 @@ void setEquipmentMenu() {
                 cout << "[AKSESORIS] " << item.name << endl;
             }
             cout << "=====================" << endl;
+            cout << "[0] Kembali ke main menu" << endl;
             cout << "[1] Ganti Pedang" << endl;
             cout << "[2] Ganti armor" << endl;
-            cout << "[3] Kembali ke main menu" << endl;
             cout << "Pilihan: " << endl;
             cin >> choice;
-            if(!cin.fail() && choice >=1 && choice <= 3)
+            if(!cin.fail() && choice <= 2 && choice >= 0)
                 break;
+            choice = 0; // kalau cin.fail(), sistem menganggap player memilih kembali
             cinClear();
         }
 
@@ -954,40 +962,39 @@ void setEquipmentMenu() {
         if(choice == 1) {
             unsigned int choiceSword = 0;
             cout << "====== PEDANG ======" << endl;
-            cout << "[1] Kembali" << endl;
+            cout << "[0] Kembali" << endl;
             for(int i = 0; i < player.inventory.sword.size(); i++) {
-                cout << "[" << i + 2 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/ << "]" << " " << player.inventory.sword[i].name << endl;
+                cout << "[" << i + 1 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/ << "]" << " " << player.inventory.sword[i].name << endl;
             }
             
             cout << "Ganti dengan : ";
             cin >> choiceSword;
             
-            if(cin.fail() || 2 > choiceSword || player.inventory.sword.size() + 1 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/ < choiceSword) {
+            if(cin.fail() || 1 > choiceSword || player.inventory.sword.size() /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/ < choiceSword) {
                 cinClear();
                 continue;
             }
             
-            useEquipment(player, player.inventory.sword[choiceSword - 2 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/]);
-            // Functon untuk perubahan stat
+            useEquipment(player, player.inventory.sword[choiceSword - 1 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/]);
 
         } else if (choice == 2) {
             unsigned int choiceArmor = 0;
             cout << "====== ARMOR ======" << endl;
-            cout << "[1] Kembali" << endl;
+            cout << "[0] Kembali" << endl;
             for(int i = 0; i < player.inventory.armor.size(); i++) {
-                cout << "[" << i + 2 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/ << "]" << " " << player.inventory.armor[i].name << endl;
+                cout << "[" << i + 1 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/ << "]" << " " << player.inventory.armor[i].name << endl;
             }
            
             cout << "Ganti dengan : ";
             cin >> choiceArmor;
-            if(cin.fail() || 2 > choiceArmor || player.inventory.armor.size() + 1 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/< choiceArmor) {
+            if(cin.fail() || 1 > choiceArmor || player.inventory.armor.size() /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/< choiceArmor) {
                 cinClear();
                 continue;
             }
             
-            useEquipment(player, player.inventory.armor[choiceArmor - 2 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/]);
+            useEquipment(player, player.inventory.armor[choiceArmor - 1 /*HATI-HATI, ini berkaitan dengan nomor opsi di menu*/]);
         } else{
-            gameState = MAIN_MENU;
+            changeGameState(MAIN_MENU);
             break;
         }
     }
@@ -996,21 +1003,21 @@ void setEquipmentMenu() {
 int potionMenu() {
     unsigned int choice;
     cout << "======= RAMUAN ======" << endl;
-    cout << "[1] Kembali" << endl;
+    cout << "[0] Kembali" << endl;
     for(int i = 0; i < player.inventory.potion.size(); i++) {
         Item item = player.inventory.potion[i];
-        cout << "[" << i + 2 << "] " << item.name << endl;
+        cout << "[" << i + 1 << "] " << item.name << endl;
     }
     cout << "Pilih: ";
     cin >> choice;
-    if(cin.fail() || choice == 0 || choice > player.inventory.potion.size() + 1) {
+    if(cin.fail() || choice > player.inventory.potion.size()) {
         cinClear();
         return 1;
     }
-    if(choice == 1) {
+    if(choice == 0) {
         return 0;
     }
-    int index = choice - 2;
+    int index = choice - 1;
     useEquipment(player, player.inventory.potion[index]);
     return 1;
 }
@@ -1034,11 +1041,11 @@ void inventoryMenu() {
                 cout << "[AKSESORIS] " << item.name << endl;
             }
             cout << "=====================" << endl;
+            cout << "[0] Kembali ke main menu" << endl;
             cout << "[1] Gunakan Ramuan" << endl;
-            cout << "[2] Kembali ke main menu" << endl;
             cout << "Pilihan: " << endl;
             cin >> choice;
-            if(!cin.fail() && choice >=1 && choice <= 2){
+            if(!cin.fail() && choice >=0 && choice <= 1){
                 break;
             }
             cinClear();
@@ -1053,7 +1060,7 @@ void inventoryMenu() {
             
             
         } else {
-            gameState = MAIN_MENU;
+            changeGameState(MAIN_MENU);
             break;
         }
     }
@@ -1157,10 +1164,12 @@ void showItemEffectMenu() {
     cout << "=====================" << endl;
     cout << "Ketuk enter untuk kembali..." << endl;
     tapEnterToContinue();
-    gameState = MAIN_MENU;
+    changeGameState(MAIN_MENU);
 }
 
-int update() {
+
+
+void update() {
     short int mainMenuChoice = -1; // -1 adalah kode untuk tidak ada (atau null)
     switch(gameState) {
         case MAIN_MENU:
@@ -1180,7 +1189,7 @@ int update() {
             showEntityStats("PEMAIN", player);
             cout << "Tekan enter untuk kembali...";
             tapEnterToContinue();
-            gameState = MAIN_MENU;
+            changeGameState(MAIN_MENU);
             break;
         case FIGHT:
             fightMode();
@@ -1194,41 +1203,38 @@ int update() {
         case -1:
             break;
         case 1:
-            gameState = EQUIPMENT_MENU;
+            changeGameState(EQUIPMENT_MENU);
             break;
         case 2:
-            gameState = INVENTORY_MENU;
+            changeGameState(INVENTORY_MENU);
             break;
         case 3:
-            gameState = SHOW_ITEM_EFFECT;
+            changeGameState(SHOW_ITEM_EFFECT);
             break;
         case 4:
-            gameState = SHOW_STATS;
+            changeGameState(SHOW_STATS);
             break;
         case 5:
-            gameState = STORY;
+            changeGameState(STORY);
             break;
         case 0:
         default:
             cout << "Mungkin anda salah input" << endl;
             break;
     }
-    return 1;
 }
-
-
 
 int main() {
     srand(time(NULL));
-    
-    launchGame();
-    gameState = STORY; //STORY
-    storyLine = BACKGROUND; //BACKGROUND
-    int isPlaying = 1;
-    while(isPlaying) {
-        clearTerminal();
 
-        isPlaying = update();
+    launchGame();
+    changeGameState(STORY); //STORY
+    changeStoryLine(BACKGROUND); //BACKGROUND
+    //PERHATIKAN. Permainan akan langsung berakhir ketika player sampai di EndStory() [Ada built-in function exit() untuk langsung mengakhiri] atau menekan tombol close
+    // Penggunaan flag untuk mengakhiri jadi tidak terlalu berguna.
+    while(true) {
+        clearTerminal();
+        update();
     }
 
     tapEnterToContinue();
